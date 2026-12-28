@@ -1,7 +1,6 @@
 """Tests for trailer fetcher."""
 
 from datetime import date, timedelta
-from pathlib import Path
 from unittest.mock import MagicMock, Mock, patch
 
 import pytest
@@ -110,7 +109,6 @@ class TestProcessItem:
     # Integration tests would be more appropriate for this method
     # For now, testing the helper methods it uses
 
-    pass
 
 
 class TestInDateWindow:
@@ -233,17 +231,16 @@ class TestPrintSummary:
 class TestValidateDirectory:
     """Tests for directory validation."""
 
-    def test_invalid_directory_raises(self, logger, valid_api_key):
+    def test_invalid_directory_raises(self, logger, valid_api_key, tmp_path):
         """Test that invalid directory raises ValueError."""
-        config = FetchConfig(
-            api_key=valid_api_key, out_dir=Path("/nonexistent/invalid/path")
-        )
+        invalid_dir = tmp_path / "file"
+        invalid_dir.write_text("not a directory")
+        config = FetchConfig(api_key=valid_api_key, out_dir=invalid_dir)
 
         fetcher = TrailerFetcher(config, logger)
 
-        with patch("coming_attractions.fetcher.TMDbClient"):
-            with pytest.raises(ValueError):
-                fetcher.fetch()
+        with patch("coming_attractions.fetcher.TMDbClient"), pytest.raises(ValueError):
+            fetcher.fetch()
 
 
 class TestDryRunMode:

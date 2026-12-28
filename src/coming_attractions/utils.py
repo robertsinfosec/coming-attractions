@@ -5,7 +5,6 @@ import re
 import unicodedata
 from datetime import date
 from pathlib import Path
-from typing import Set
 
 
 def sanitize_folder_name(name: str, max_length: int = 200) -> str:
@@ -111,7 +110,7 @@ def parse_release_date(date_str: str) -> date:
         raise ValueError(f"Invalid date values in {date_str}: {e}") from e
 
 
-def load_removed_trailers(removed_file: Path) -> Set[str]:
+def load_removed_trailers(removed_file: Path) -> set[str]:
     """
     Load set of folder names from .trailer-removed.txt.
     
@@ -121,7 +120,7 @@ def load_removed_trailers(removed_file: Path) -> Set[str]:
     Returns:
         Set of folder names that were previously removed
     """
-    removed_folders = set()
+    removed_folders: set[str] = set()
     
     if not removed_file.exists():
         return removed_folders
@@ -129,7 +128,7 @@ def load_removed_trailers(removed_file: Path) -> Set[str]:
     try:
         with open(removed_file, "r", encoding="utf-8") as f:
             removed_folders = {line.strip() for line in f if line.strip()}
-    except (OSError, IOError):
+    except OSError:
         # Silently ignore errors - assume no removed trailers
         pass
     
@@ -164,8 +163,7 @@ def add_to_removed_trailers(removed_file: Path, folder_name: str) -> bool:
         temp_file = removed_file.with_suffix(f".tmp.{os.getpid()}")
         try:
             with open(temp_file, "w", encoding="utf-8") as f:
-                for name in sorted(existing):
-                    f.write(f"{name}\n")
+                f.writelines(f"{name}\n" for name in sorted(existing))
             
             # Atomic rename
             temp_file.replace(removed_file)
@@ -175,7 +173,7 @@ def add_to_removed_trailers(removed_file: Path, folder_name: str) -> bool:
             if temp_file.exists():
                 temp_file.unlink(missing_ok=True)
     
-    except (OSError, IOError):
+    except OSError:
         return False
 
 
@@ -200,8 +198,7 @@ def deduplicate_removed_trailers(removed_file: Path) -> bool:
         temp_file = removed_file.with_suffix(f".tmp.{os.getpid()}")
         try:
             with open(temp_file, "w", encoding="utf-8") as f:
-                for name in sorted(existing):
-                    f.write(f"{name}\n")
+                f.writelines(f"{name}\n" for name in sorted(existing))
             
             # Atomic rename
             temp_file.replace(removed_file)
@@ -211,7 +208,7 @@ def deduplicate_removed_trailers(removed_file: Path) -> bool:
             if temp_file.exists():
                 temp_file.unlink(missing_ok=True)
     
-    except (OSError, IOError):
+    except OSError:
         return False
 
 

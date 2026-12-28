@@ -182,7 +182,7 @@ class TitleFixer:
                 if temp_path.exists():
                     temp_path.unlink(missing_ok=True)
         
-        except (ET.ParseError, OSError, IOError) as e:
+        except (ET.ParseError, OSError) as e:
             self.logger.debug(f"  Update failed: {e}")
             return False
     

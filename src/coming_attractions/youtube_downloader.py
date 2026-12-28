@@ -4,7 +4,6 @@ import json
 import subprocess
 import time
 from pathlib import Path
-from typing import Optional
 
 from coming_attractions.logger import Logger
 
@@ -134,7 +133,7 @@ class YouTubeDownloader:
 
         return False
 
-    def get_video_info(self, url: str) -> Optional[dict]:
+    def get_video_info(self, url: str) -> dict | None:
         """
         Get video metadata without downloading.
 

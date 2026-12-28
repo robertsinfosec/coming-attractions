@@ -3,12 +3,12 @@
 import json
 import shutil
 import time
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set
+from typing import Any
 
 from coming_attractions.config import FetchConfig
-from coming_attractions.logger import Logger
+from coming_attractions.logger import Logger, LogLevel
 from coming_attractions.models import FetchStats, SkipReason
 from coming_attractions.tmdb_client import TMDbClient
 from coming_attractions.utils import (
@@ -41,8 +41,8 @@ class TrailerFetcher:
         self.logger = logger
         self.stats = FetchStats()
         self.removed_folders = load_removed_trailers(config.removed_file)
-        self.expected_folders: Set[str] = set()
-        self.seen_ids: Set[str] = set()
+        self.expected_folders: set[str] = set()
+        self.seen_ids: set[str] = set()
     
     def fetch(self) -> FetchStats:
         """
@@ -84,7 +84,7 @@ class TrailerFetcher:
         
         return self.stats
     
-    def _fetch_items(self, tmdb_client: TMDbClient) -> List[Dict[str, Any]]:
+    def _fetch_items(self, tmdb_client: TMDbClient) -> list[dict[str, Any]]:
         """Fetch items based on configured mode."""
         items = []
         
@@ -96,7 +96,7 @@ class TrailerFetcher:
         
         return items
     
-    def _fetch_theatrical(self, tmdb_client: TMDbClient) -> List[Dict[str, Any]]:
+    def _fetch_theatrical(self, tmdb_client: TMDbClient) -> list[dict[str, Any]]:
         """Fetch theatrical movies from TMDb feeds."""
         items = []
         
@@ -138,7 +138,7 @@ class TrailerFetcher:
         
         return items
     
-    def _fetch_streaming(self, tmdb_client: TMDbClient) -> List[Dict[str, Any]]:
+    def _fetch_streaming(self, tmdb_client: TMDbClient) -> list[dict[str, Any]]:
         """Fetch streaming content via discover API."""
         items = []
         
@@ -175,7 +175,7 @@ class TrailerFetcher:
     
     def _process_item(
         self,
-        item: Dict[str, Any],
+        item: dict[str, Any],
         tmdb_client: TMDbClient,
         downloader: YouTubeDownloader,
     ) -> None:
@@ -227,8 +227,10 @@ class TrailerFetcher:
         # Get videos (trailers/teasers)
         try:
             videos = tmdb_client.get_videos(media_type, tmdb_id)
-        except Exception as e:
-            self.logger.debug(f"Failed to fetch videos for {title}: {e}")
+        except Exception:
+            self.logger.exception(
+                f"Failed to fetch videos for {title}", level=LogLevel.DEBUG
+            )
             self.stats.increment_skip(SkipReason.NO_VIDEO)
             return
         
@@ -278,7 +280,7 @@ class TrailerFetcher:
         end = today + timedelta(days=self.config.days_ahead)
         return start <= release_date <= end
     
-    def _pick_best_video(self, videos: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    def _pick_best_video(self, videos: list[dict[str, Any]]) -> dict[str, Any] | None:
         """
         Pick best trailer from list of videos.
         
@@ -374,7 +376,7 @@ class TrailerFetcher:
         index_path = self.config.out_dir / "_index.json"
         
         index_data = {
-            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "generated_at": datetime.now(UTC).isoformat(),
             "mode": self.config.mode,
             "region": self.config.region,
             "days_ahead": self.config.days_ahead,

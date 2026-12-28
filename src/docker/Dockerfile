@@ -1,5 +1,5 @@
 # Multi-stage build for coming-attractions
-FROM python:3.14-slim as builder
+FROM python:3.15-slim as builder
 
 # OCI Image Metadata Labels
 # https://github.com/opencontainers/image-spec/blob/main/annotations.md
