@@ -4,7 +4,6 @@ import io
 from pathlib import Path
 from unittest.mock import patch
 
-
 from coming_attractions.logger import Logger
 
 
@@ -236,3 +235,31 @@ class TestLoggerEdgeCases:
             logger.info("Still works")
             output = mock_stdout.getvalue()
             assert "Still works" in output
+
+
+def test_exception_preserves_message_and_debug_traceback(capsys):
+    logger = Logger()
+    try:
+        raise ValueError("invalid input")
+    except ValueError:
+        logger.exception("Fetch failed")
+        output = capsys.readouterr()
+        assert "Fetch failed: invalid input" in output.out
+        assert output.err == ""
+        logger.exception("Fetch failed", show_traceback=True)
+        assert "ValueError: invalid input" in capsys.readouterr().err
+
+
+def test_log_context_closes_stream_on_error(tmp_path):
+    logger = Logger(log_file=tmp_path / "output.log")
+    stream = logger._file_handle
+    assert stream is not None
+    try:
+        with logger:
+            logger.info("Starting")
+            raise ValueError("stop")
+    except ValueError:
+        assert stream.closed
+        assert logger._file_handle is None
+    else:
+        raise AssertionError("Logger swallowed the exception")

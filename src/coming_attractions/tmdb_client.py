@@ -1,7 +1,7 @@
 """TMDb API client with retry logic and rate limiting."""
 
 import time
-from typing import Any, Dict, Optional
+from typing import Any
 
 import requests
 from tenacity import (
@@ -48,8 +48,8 @@ class TMDbClient:
     def _make_request(
         self,
         endpoint: str,
-        params: Optional[Dict[str, Any]] = None,
-    ) -> Dict[str, Any]:
+        params: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         """
         Make API request with retry logic.
         
@@ -107,7 +107,7 @@ class TMDbClient:
         feed: str,
         region: str,
         max_pages: int = 1,
-    ) -> list[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         """
         Fetch movies from a TMDb feed (upcoming, now_playing, popular).
         
@@ -145,10 +145,10 @@ class TMDbClient:
         region: str,
         start_date: str,
         end_date: str,
-        watch_providers: Optional[str] = None,
-        watch_region: Optional[str] = None,
+        watch_providers: str | None = None,
+        watch_region: str | None = None,
         max_pages: int = 1,
-    ) -> list[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         """
         Fetch content via TMDb discover API.
         
@@ -211,7 +211,7 @@ class TMDbClient:
         
         return items
     
-    def get_videos(self, media_type: str, tmdb_id: int) -> list[Dict[str, Any]]:
+    def get_videos(self, media_type: str, tmdb_id: int) -> list[dict[str, Any]]:
         """
         Get videos (trailers, teasers) for a movie or TV show.
         

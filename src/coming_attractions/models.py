@@ -3,7 +3,6 @@
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from enum import Enum
-from typing import Dict, List
 
 
 class MediaType(str, Enum):
@@ -46,7 +45,7 @@ class FetchStats:
     """Statistics for a trailer fetch operation."""
     added: int = 0
     skipped: int = 0
-    skip_reasons: Dict[str, int] = field(default_factory=lambda: {
+    skip_reasons: dict[str, int] = field(default_factory=lambda: {
         reason.value: 0 for reason in SkipReason
     })
     
@@ -89,6 +88,6 @@ class IndexData:
     now_playing_days_back: int
     max_pages: int
     max_height: int
-    feeds: Dict[str, bool]
-    streaming: Dict[str, str]
-    items: List[Dict]
+    feeds: dict[str, bool]
+    streaming: dict[str, str]
+    items: list[dict]

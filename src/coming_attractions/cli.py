@@ -4,7 +4,7 @@ import os
 import sys
 import time
 from pathlib import Path
-from typing import Optional
+from typing import Literal
 
 import click
 
@@ -20,7 +20,7 @@ from coming_attractions.pruner import TrailerPruner
 from coming_attractions.title_fixer import TitleFixer
 
 
-def _create_logger(debug: bool, timestamps: bool, log_file: Optional[str]) -> Logger:
+def _create_logger(debug: bool, timestamps: bool, log_file: str | None) -> Logger:
     """Create logger instance from CLI options."""
     log_path = Path(log_file) if log_file else None
     return Logger(
@@ -50,15 +50,15 @@ def _countdown_sleep(seconds: int, message: str = "Sleeping") -> None:
 
 # Environment variable helpers
 def env_or_option(
-    env_var: str, option_value: Optional[str], default: Optional[str] = None
-) -> Optional[str]:
+    env_var: str, option_value: str | None, default: str | None = None
+) -> str | None:
     """Get value from environment or CLI option, with precedence to CLI."""
     if option_value is not None:
         return option_value
     return os.environ.get(env_var, default)
 
 
-def env_or_option_int(env_var: str, option_value: Optional[int], default: int) -> int:
+def env_or_option_int(env_var: str, option_value: int | None, default: int) -> int:
     """Get integer value from environment or CLI option."""
     if option_value is not None:
         return option_value
@@ -159,7 +159,7 @@ def cli(ctx):
 )
 def fetch(
     api_key: str,
-    mode: str,
+    mode: Literal["theatrical", "streaming", "both"],
     region: str,
     out_dir: Path,
     days_ahead: int,
@@ -169,7 +169,7 @@ def fetch(
     dry_run: bool,
     debug: bool,
     timestamps: bool,
-    log_file: Optional[str],
+    log_file: str | None,
 ):
     """Fetch upcoming trailers from TMDb and YouTube."""
     with _create_logger(debug, timestamps, log_file) as logger:
@@ -192,11 +192,7 @@ def fetch(
             # Don't call sys.exit() - let command return naturally
 
         except Exception as e:
-            logger.error(f"Fatal error: {e}")
-            if debug:
-                import traceback
-
-                traceback.print_exc()
+            logger.exception("Fatal error", show_traceback=debug)
             raise click.ClickException(str(e))
 
 
@@ -263,7 +259,7 @@ def prune(
     force: bool,
     debug: bool,
     timestamps: bool,
-    log_file: Optional[str],
+    log_file: str | None,
 ):
     """Remove trailers older than retention period."""
     with _create_logger(debug, timestamps, log_file) as logger:
@@ -282,11 +278,7 @@ def prune(
             # Don't call sys.exit() - let command return naturally
 
         except Exception as e:
-            logger.error(f"Fatal error: {e}")
-            if debug:
-                import traceback
-
-                traceback.print_exc()
+            logger.exception("Fatal error", show_traceback=debug)
             raise click.ClickException(str(e))
 
 
@@ -325,7 +317,7 @@ def fix_titles(
     prefix: str,
     debug: bool,
     timestamps: bool,
-    log_file: Optional[str],
+    log_file: str | None,
 ):
     """Add 'Trailer - ' prefix to movie titles in NFO files."""
     with _create_logger(debug, timestamps, log_file) as logger:
@@ -340,11 +332,7 @@ def fix_titles(
             # Don't call sys.exit() - let command return naturally
 
         except Exception as e:
-            logger.error(f"Fatal error: {e}")
-            if debug:
-                import traceback
-
-                traceback.print_exc()
+            logger.exception("Fatal error", show_traceback=debug)
             raise click.ClickException(str(e))
 
 
@@ -400,7 +388,7 @@ def daemon(
     api_key: str,
     debug: bool,
     timestamps: bool,
-    log_file: Optional[str],
+    log_file: str | None,
 ):
     """Run continuous daemon mode with configured interval."""
     logger = _create_logger(debug, timestamps, log_file)
@@ -438,8 +426,8 @@ def daemon(
                     timestamps=timestamps,
                     log_file=log_file,
                 )
-            except Exception as e:
-                logger.error(f"Prune failed: {e}")
+            except Exception:
+                logger.exception("Prune failed")
                 logger.warning("Continuing daemon cycle despite error...")
 
             _countdown_sleep(5, "Waiting before fetching")
@@ -462,8 +450,8 @@ def daemon(
                     timestamps=timestamps,
                     log_file=log_file,
                 )
-            except Exception as e:
-                logger.error(f"Theatrical fetch failed: {e}")
+            except Exception:
+                logger.exception("Theatrical fetch failed")
                 logger.warning("Continuing daemon cycle despite error...")
 
             logger.info(
@@ -482,8 +470,8 @@ def daemon(
                     timestamps=timestamps,
                     log_file=log_file,
                 )
-            except Exception as e:
-                logger.error(f"Theatrical title fix failed: {e}")
+            except Exception:
+                logger.exception("Theatrical title fix failed")
                 logger.warning("Continuing daemon cycle despite error...")
 
             # Step 4: Fetch streaming trailers
@@ -504,8 +492,8 @@ def daemon(
                     timestamps=timestamps,
                     log_file=log_file,
                 )
-            except Exception as e:
-                logger.error(f"Streaming fetch failed: {e}")
+            except Exception:
+                logger.exception("Streaming fetch failed")
                 logger.warning("Continuing daemon cycle despite error...")
 
             logger.info(
@@ -524,8 +512,8 @@ def daemon(
                     timestamps=timestamps,
                     log_file=log_file,
                 )
-            except Exception as e:
-                logger.error(f"Streaming title fix failed: {e}")
+            except Exception:
+                logger.exception("Streaming title fix failed")
                 logger.warning("Continuing daemon cycle despite error...")
 
             # Sleep until next cycle
@@ -535,18 +523,14 @@ def daemon(
     except KeyboardInterrupt:
         logger.info("\nDaemon interrupted by user. Exiting...")
         sys.exit(0)
-    except Exception as e:
-        logger.error(f"Fatal error in daemon: {e}")
-        if debug:
-            import traceback
-
-            traceback.print_exc()
+    except Exception:
+        logger.exception("Fatal error in daemon", show_traceback=debug)
         sys.exit(1)
     finally:
         logger.close()
 
 
-def _parse_interval(interval_str: str) -> Optional[int]:
+def _parse_interval(interval_str: str) -> int | None:
     """
     Parse interval string to seconds.
 

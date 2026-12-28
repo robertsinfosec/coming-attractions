@@ -1,10 +1,20 @@
 """Centralized logging with color support and configurable output."""
 
 import sys
+import traceback
+from collections.abc import Iterator
+from contextlib import ExitStack, contextmanager
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
-from typing import Optional, TextIO
+from typing import TextIO
+
+
+@contextmanager
+def _open_log(path: Path) -> Iterator[TextIO]:
+    """Keep the append stream open for the logger's lifetime."""
+    with path.open("a", encoding="utf-8") as stream:
+        yield stream
 
 
 class LogLevel(Enum):
@@ -36,7 +46,7 @@ class Logger:
         self,
         timestamps: bool = False,
         debug: bool = False,
-        log_file: Optional[Path] = None,
+        log_file: Path | None = None,
     ):
         """
         Initialize logger.
@@ -49,12 +59,15 @@ class Logger:
         self.timestamps = timestamps
         self.debug_enabled = debug
         self.log_file = log_file
-        self._file_handle: Optional[TextIO] = None
+        self._files = ExitStack()
+        self._file_handle: TextIO | None = None
 
         # Open log file if specified
         if self.log_file:
             try:
-                self._file_handle = open(self.log_file, "a", encoding="utf-8")
+                self._file_handle = self._files.enter_context(
+                    _open_log(self.log_file)
+                )
             except (OSError, PermissionError) as e:
                 # Warn but continue - don't fail if log file can't be opened
                 print(
@@ -78,7 +91,7 @@ class Logger:
             try:
                 self._file_handle.write(f"[{timestamp}] {level} {message}\n")
                 self._file_handle.flush()
-            except (OSError, IOError):
+            except OSError:
                 # Silently ignore file write errors to avoid disrupting execution
                 pass
 
@@ -123,6 +136,19 @@ class Logger:
         """Log error message."""
         self.log(message, LogLevel.ERROR, indent)
 
+    def exception(
+        self,
+        message: str,
+        *,
+        level: LogLevel = LogLevel.ERROR,
+        show_traceback: bool = False,
+    ) -> None:
+        """Report a caught exception, keeping tracebacks opt-in for CLI debug mode."""
+        error = sys.exception()
+        self.log(f"{message}: {error}", level)
+        if show_traceback:
+            traceback.print_exc()
+
     def warning(self, message: str, indent: int = 0) -> None:
         """Log warning message."""
         self.log(message, LogLevel.WARNING, indent)
@@ -139,8 +165,8 @@ class Logger:
         """Close log file handle if open."""
         if self._file_handle:
             try:
-                self._file_handle.close()
-            except (OSError, IOError) as e:
+                self._files.close()
+            except OSError as e:
                 # Warn but do not raise: logger shutdown errors should not
                 # disrupt normal program termination.
                 print(

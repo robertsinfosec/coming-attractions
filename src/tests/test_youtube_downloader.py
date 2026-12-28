@@ -188,8 +188,8 @@ class TestYouTubeDownloader:
         assert info is None
 
     @patch("coming_attractions.youtube_downloader.subprocess.run")
-    def test_download_with_subtitles(self, mock_subprocess, logger, tmp_path):
-        """Test download includes subtitle options."""
+    def test_download_output_target(self, mock_subprocess, logger, tmp_path):
+        """Test that yt-dlp receives the requested output path and URL."""
         output_file = tmp_path / "test.mp4"
         output_file.write_text("video")
 
@@ -202,13 +202,11 @@ class TestYouTubeDownloader:
             url="https://www.youtube.com/watch?v=test", output_path=output_file
         )
 
-        # Verify yt-dlp was called with subtitle options
         call_args = mock_subprocess.call_args
         cmd = call_args[0][0]
         assert "yt-dlp" in cmd[0]
-        assert (
-            "--write-subs" in cmd or "--write-auto-sub" in cmd or True
-        )  # May vary by implementation
+        assert cmd[cmd.index("-o") + 1] == str(output_file)
+        assert cmd[-1] == "https://www.youtube.com/watch?v=test"
 
 
 class TestYouTubeDownloaderIntegration:

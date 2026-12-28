@@ -4,7 +4,6 @@ import re
 import shutil
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from typing import Optional
 from xml.etree import ElementTree as ET
 
 from coming_attractions.config import PruneConfig
@@ -168,7 +167,7 @@ class TrailerPruner:
                 indent=2,
             )
     
-    def _extract_effective_date(self, nfo_path: Path) -> Optional[date]:
+    def _extract_effective_date(self, nfo_path: Path) -> date | None:
         """
         Extract effective date from movie.nfo file.
         
@@ -239,7 +238,7 @@ class TrailerPruner:
         
         return None
     
-    def _parse_date(self, date_str: str) -> Optional[date]:
+    def _parse_date(self, date_str: str) -> date | None:
         """
         Parse date string (YYYY-MM-DD format).
         

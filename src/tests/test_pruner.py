@@ -1,8 +1,8 @@
 """Tests for pruner."""
 
 
-from coming_attractions.pruner import TrailerPruner
 from coming_attractions.config import PruneConfig
+from coming_attractions.pruner import TrailerPruner
 
 
 class TestTrailerPruner:

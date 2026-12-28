@@ -1,10 +1,11 @@
 """Tests for title fixer."""
 
-import pytest
 from xml.etree import ElementTree as ET
 
-from coming_attractions.title_fixer import TitleFixer
+import pytest
+
 from coming_attractions.config import TitleFixConfig
+from coming_attractions.title_fixer import TitleFixer
 
 
 class TestTitleFixer:
