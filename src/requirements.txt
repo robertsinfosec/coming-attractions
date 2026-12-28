@@ -4,7 +4,6 @@ click==8.5.1
 pydantic==2.14.4
 pydantic-settings==2.16.4
 yt-dlp==2026.12.12
-beautifulsoup4==4.15.0
 lxml==6.2.1
 
 # Retry and backoff utilities
