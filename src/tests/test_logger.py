@@ -256,8 +256,11 @@ def test_log_context_closes_stream_on_error(tmp_path):
     logger = Logger(log_file=tmp_path / "output.log")
     stream = logger._file_handle
     assert stream is not None
-    with pytest.raises(ValueError, match="stop"), logger:
+    with (
+        patch.object(logger, "info", side_effect=ValueError("stop")),
+        pytest.raises(ValueError, match="stop"),
+        logger,
+    ):
         logger.info("Starting")
-        raise ValueError("stop")
     assert stream.closed
     assert logger._file_handle is None
